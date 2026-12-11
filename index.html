@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>حاسبة الخصم المرجح</title>
+<meta name="claude:search" content="حاسبة بسيطة لحساب الخصم المرجح عند توريد فاتورة جديدة لصنف، مع خيار المرتجع. المستخدم يدخل الكمية المتاحة والخصم الحالي والكمية الجديدة والخصم المرجح المطلوب، فيظهر الخصم الواجب إدخاله. مناسبة للصيدليات والمخازن.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f6f8;--card:#fff;--text:#1b2430;--muted:#66717f;--line:#d9dfe6;--accent:#0f766e;--accent-text:#fff;--warn:#b45309;--res:#e6f4f1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12171c;--card:#1b222a;--text:#e8edf2;--muted:#9aa6b3;--line:#334050;--accent:#2dd4bf;--accent-text:#06231f;--warn:#fbbf24;--res:#14302c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12171c;--card:#1b222a;--text:#e8edf2;--muted:#9aa6b3;--line:#334050;--accent:#2dd4bf;--accent-text:#06231f;--warn:#fbbf24;--res:#14302c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,Arial,sans-serif;padding:16px}
+.app{max-width:460px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+h1{font-size:20px;margin:0 0 16px;text-align:center}
+label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
+input{width:100%;font-size:18px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);text-align:center;direction:ltr}
+input:focus{outline:2px solid var(--accent);border-color:transparent}
+button{width:100%;font-size:16px;padding:13px;border-radius:10px;border:0;cursor:pointer;margin-top:14px;font-family:inherit}
+.main{background:var(--accent);color:var(--accent-text);font-weight:700;font-size:18px;margin-top:20px}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+#ret{display:none;border:1px dashed var(--line);border-radius:12px;padding:0 12px 14px;margin-top:12px}
+#ret.on{display:block}
+#out{display:none;margin-top:18px;background:var(--res);border-radius:12px;padding:16px;text-align:center}
+#out.on{display:block}
+#val{font-size:34px;font-weight:800;color:var(--accent);direction:ltr}
+#note{font-size:13px;color:var(--warn);margin-top:8px}
+.sub{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>حاسبة الخصم المرجح</h1>
+
+<label>١) الكمية المتاحة من الصنف</label>
+<input id="q1" inputmode="decimal" placeholder="0">
+
+<label>٢) الخصم المرجح الحالي (%)</label>
+<input id="d1" inputmode="decimal" placeholder="0">
+
+<label>٣) الكمية المراد إدخالها</label>
+<input id="q2" inputmode="decimal" placeholder="0">
+
+<label>٤) الخصم المرجح المطلوب بعد الإدخال (%)</label>
+<input id="t" inputmode="decimal" placeholder="0">
+
+<button class="ghost" id="tog" type="button">إضافة مرتجع</button>
+
+<div id="ret">
+<label>٥) الكمية المراد عمل مرتجع بها</label>
+<input id="qr" inputmode="decimal" placeholder="0">
+<label>٦) خصم كمية المرتجع (%)</label>
+<input id="dr" inputmode="decimal" placeholder="0">
+</div>
+
+<button class="main" id="go" type="button">احسب الخصم المطلوب إدخاله</button>
+
+<div id="out">
+<div class="sub">الخصم الواجب إدخاله على الفاتورة</div>
+<div id="val"></div>
+<div id="note"></div>
+</div>
+</div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+function num(id){
+  var s=$(id).value.trim()
+    .replace(/[٠-٩]/g,function(c){return c.charCodeAt(0)-1632})
+    .replace(/[۰-۹]/g,function(c){return c.charCodeAt(0)-1776})
+    .replace(/[٫,،]/g,'.');
+  var n=parseFloat(s);
+  return isNaN(n)?0:n;
+}
+var hasRet=false;
+$('tog').onclick=function(){
+  hasRet=!hasRet;
+  $('ret').classList.toggle('on',hasRet);
+  $('tog').textContent=hasRet?'إخفاء المرتجع':'إضافة مرتجع';
+  if(!hasRet){$('qr').value='';$('dr').value='';}
+  $('out').classList.remove('on');
+};
+$('go').onclick=function(){
+  var q1=num('q1'),d1=num('d1'),q2=num('q2'),t=num('t');
+  var qr=hasRet?num('qr'):0,dr=hasRet?num('dr'):0;
+  var out=$('out'),val=$('val'),note=$('note');
+  out.classList.add('on');note.textContent='';
+  if(q2<=0){val.textContent='—';note.textContent='أدخل الكمية المراد إدخالها.';return;}
+  var rest=q1+q2-qr;
+  if(rest<=0){val.textContent='—';note.textContent='كمية المرتجع أكبر من إجمالي الكمية.';return;}
+  var x=(t*rest-q1*d1+qr*dr)/q2;
+  var r=Math.round(x*100)/100;
+  val.textContent=r+'%';
+  if(r<0)note.textContent='تنبيه: الناتج سالب، أي أن الخصم المرجح المطلوب غير ممكن بهذه الكميات.';
+  else if(r>100)note.textContent='تنبيه: الناتج أكبر من ١٠٠٪، فالخصم المطلوب غير ممكن بهذه الكميات.';
+};
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('service-worker.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
